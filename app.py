@@ -15,14 +15,14 @@ def load():
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(name, torch_dtype=torch.bfloat16).to(device).eval()
     return model, AutoProcessor.from_pretrained(name, max_pixels=512*28*28)
 
-@spaces.GPU(duration=120)
+@spaces.GPU(duration=60)
 def ask(images, prompt):
     model, processor = load()
     messages = [{"role":"user","content":[{"type":"image","image":im} for im in images]+[{"type":"text","text":prompt}]}]
     text = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
     inputs = processor(text=[text], images=images, return_tensors="pt").to(model.device)
     with torch.inference_mode():
-        output = model.generate(**inputs, max_new_tokens=350, do_sample=False)
+        output = model.generate(**inputs, max_new_tokens=180, do_sample=False)
     return processor.batch_decode(output[:, inputs.input_ids.shape[1]:], skip_special_tokens=True)[0]
 
 def research(query):
