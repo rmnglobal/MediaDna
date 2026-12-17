@@ -1,18 +1,18 @@
+import spaces
 import gradio as gr
 import torch
 from PIL import Image
 from transformers import Qwen2_5_VLForConditionalGeneration, AutoProcessor
 from ddgs import DDGS
-from functools import lru_cache
 import json
 
-@lru_cache(maxsize=1)
 def load():
     name = "Qwen/Qwen2.5-VL-3B-Instruct"
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = "cuda"
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(name, torch_dtype=torch.bfloat16).to(device).eval()
     return model, AutoProcessor.from_pretrained(name, max_pixels=512*28*28)
 
+@spaces.GPU(duration=120)
 def ask(images, prompt):
     model, processor = load()
     messages = [{"role":"user","content":[{"type":"image","image":im} for im in images]+[{"type":"text","text":prompt}]}]
@@ -33,7 +33,7 @@ def identify(files, clues):
                 im=im.convert("RGB")
                 im.thumbnail((896,896))
                 images.append(im)
-        yield "Analyzing screenshots. First run downloads model weights; CPU inference may take several minutes."
+        yield "Analyzing screenshots. First run may download model weights. Waiting for GPU allocation."
         query=ask(images,"Generate one concise web search query to identify this media scene using visible clues and possible titles. Return only the query. Extra clues: "+clues)
         yield "Searching: "+query
         try:
